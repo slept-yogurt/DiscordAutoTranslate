@@ -192,11 +192,13 @@ public final class JsonApiEngine implements Scheduler.Engine {
      * 在已校验、已解析的请求头上追加协议头。用户已自定义的同名头不覆盖。
      *
      * <p>OpenAI 系协议用 {@code Authorization: Bearer}；Anthropic Messages
-     * 用 {@code x-api-key} 且必须携带版本头 {@code anthropic-version}。</p>
+     * 用 {@code x-api-key} 且必须携带版本头 {@code anthropic-version}；
+     * DeepLX 的 API key 只放在 URL 路径里，不追加任何认证头。</p>
      */
     private void buildHeaders(Http.Headers headers) {
         boolean anthropic = Config.PROTOCOL_ANTHROPIC_MESSAGES.equals(cfg.protocol);
-        if (cfg.apiKey != null && !cfg.apiKey.trim().isEmpty()) {
+        if (!Config.PROTOCOL_DEEPLX.equals(cfg.protocol)
+                && cfg.apiKey != null && !cfg.apiKey.trim().isEmpty()) {
             if (anthropic) {
                 if (headers.get("x-api-key") == null) {
                     headers.add("x-api-key", cfg.apiKey.trim());

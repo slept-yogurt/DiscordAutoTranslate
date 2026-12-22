@@ -436,8 +436,10 @@ public class ApiTestDiagnosticsTest {
                             ApiTester.TestKind.TRANSLATION, PRIVATE_BODY);
                     FakeConnection connection = connections.get(0);
                     assertRequest(new JSONObject(connection.output.toString("UTF-8")), cfg, PRIVATE_INPUT);
-                    assertEquals(ANTHROPIC.equals(protocol) ? PRIVATE_KEY : "Bearer " + PRIVATE_KEY,
-                            connection.getRequestProperty(ANTHROPIC.equals(protocol) ? "x-api-key" : "Authorization"));
+                    assertEquals(Config.PROTOCOL_DEEPLX.equals(protocol) ? null
+                                    : ANTHROPIC.equals(protocol) ? PRIVATE_KEY : "Bearer " + PRIVATE_KEY,
+                            connection.getRequestProperty(Config.PROTOCOL_DEEPLX.equals(protocol)
+                                    ? "Authorization" : ANTHROPIC.equals(protocol) ? "x-api-key" : "Authorization"));
                     assertEquals("private-header-value", connection.getRequestProperty("X-Private-Tenant"));
                     assertEntries(enabled, start(ApiTester.TestKind.TRANSLATION, protocol, streaming),
                             "api.http.response httpStatus=200",

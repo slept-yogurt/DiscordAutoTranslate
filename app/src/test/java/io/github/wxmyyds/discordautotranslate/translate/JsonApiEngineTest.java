@@ -153,7 +153,42 @@ public class JsonApiEngineTest {
         assertEquals("ZH-HANS", request.getString("target_lang"));
         assertFalse(request.has("stream"));
         assertEquals("application/json", connection.getRequestProperty("Accept"));
-        assertEquals("Bearer key", connection.getRequestProperty("Authorization"));
+        assertNull(connection.getRequestProperty("Authorization"));
+    }
+
+    @Test
+    public void deepLxKeyInUrlPathSendsNoAuthorizationHeaderAndKeepsUserHeaders()
+            throws Exception {
+        FakeConnection connection = new FakeConnection(
+                "{\"code\":200,\"data\":\"你好\",\"id\":\"dlx-2\"}");
+        JsonApiEngine engine = new JsonApiEngine(
+                Config.read(new MemoryPrefs()
+                        .put(Config.KEY_API_URL, "https://api.deeplx.org/my-key")
+                        .put(Config.KEY_API_KEY, "my-key")
+                        .put(Config.KEY_PROTOCOL, Config.PROTOCOL_DEEPLX)),
+                http(url -> {
+                    assertEquals("https://api.deeplx.org/my-key/translate", url.toString());
+                    return connection;
+                }));
+        assertEquals("你好", engine.translate("hello"));
+        assertNull(connection.getRequestProperty("Authorization"));
+        assertNull(connection.getRequestProperty("x-api-key"));
+        assertNull(connection.getRequestProperty("anthropic-version"));
+    }
+
+    @Test
+    public void deepLxUserAuthorizationHeaderIsStillSent() throws Exception {
+        FakeConnection connection = new FakeConnection(
+                "{\"code\":200,\"data\":\"你好\",\"id\":\"dlx-3\"}");
+        JsonApiEngine engine = new JsonApiEngine(
+                Config.read(new MemoryPrefs()
+                        .put(Config.KEY_API_URL, "https://api.deeplx.org/my-key")
+                        .put(Config.KEY_API_KEY, "my-key")
+                        .put(Config.KEY_EXTRA_HEADERS, "Authorization: custom-auth")
+                        .put(Config.KEY_PROTOCOL, Config.PROTOCOL_DEEPLX)),
+                http(url -> connection));
+        assertEquals("你好", engine.translate("hello"));
+        assertEquals("custom-auth", connection.getRequestProperty("Authorization"));
     }
 
     @Test
