@@ -250,6 +250,10 @@ public final class Protocols {
         } else {
             throw new IllegalArgumentException("Unsupported provider protocol");
         }
+        if (Config.PROTOCOL_DEEPLX.equals(protocol) && (url.endsWith(SUFFIX_DEEPLX)
+                || url.endsWith(SUFFIX_DEEPLX + "/"))) {
+            return url;
+        }
         return url + suffix;
     }
 

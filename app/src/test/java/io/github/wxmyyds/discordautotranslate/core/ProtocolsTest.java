@@ -142,6 +142,11 @@ public class ProtocolsTest {
     public void deepLxEndpointUsesTranslateAndDecodesDataString() throws Exception {
         assertEquals("https://example.invalid/translate",
                 Protocols.endpoint(Config.PROTOCOL_DEEPLX, "https://example.invalid/"));
+        assertEquals("https://api.deeplx.org/APIKEY/translate",
+                Protocols.endpoint(Config.PROTOCOL_DEEPLX, "https://api.deeplx.org/APIKEY"));
+        assertEquals("https://api.deeplx.org/APIKEY/translate",
+                Protocols.endpoint(Config.PROTOCOL_DEEPLX,
+                        "https://api.deeplx.org/APIKEY/translate"));
         assertFalse(Protocols.supportsStreaming(Config.PROTOCOL_DEEPLX));
         assertEquals("你好，世界", decodeFixture(Config.PROTOCOL_DEEPLX,
                 "{\"code\":200,\"data\":\"你好，世界\",\"id\":\"1\"}", false));

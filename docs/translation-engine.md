@@ -23,7 +23,7 @@
 
 非流式 Chat 必须显式返回 `finish_reason:"stop"`，并拒绝非 null 的 `message.refusal`、`tool_calls` 和 `function_call`；Anthropic 必须返回字符串 `stop_reason:"end_turn"` 或 `"stop_sequence"`，只拼接 text 内容块，跳过非对象及非 text 项。
 
-DeepLX 只使用非流式 JSON，端点 `/translate`；请求体含 `text` 与 `target_lang`，目标语言从界面语言映射为 DeepL 代码（如 `ZH-HANS`、`EN`）。响应必须是 JSON 对象，`code` 为整数 200 且 `data` 为字符串，错误包装与非 200 code 均拒绝；不读取提示词、模型与流式开关。流式开关在设置页禁用，配置快照对 DeepLX 固定为非流式。
+DeepLX 只使用非流式 JSON，基础地址已以 `/translate` 结尾时不再重复追加；请求体含 `text` 与 `target_lang`，目标语言从界面语言映射为 DeepL 代码（如 `ZH-HANS`、`EN`）。响应必须是 JSON 对象，`code` 为整数 200 且 `data` 为字符串，错误包装与非 200 code 均拒绝；不读取提示词、模型与流式开关。流式开关在设置页禁用，配置快照对 DeepLX 固定为非流式。
 
 Chat 与 Anthropic SSE 必须收到各自结束事件，但不强制出现停止原因；原因缺失、null 或空字符串时不检查取值，非空时与 JSON 共用正常停止原因校验。Chat SSE 只提取 `delta.content`，当前不检查 `delta.refusal`、`tool_calls` 或 `function_call`，不能把结束事件当作这些字段均已校验的证明。
 

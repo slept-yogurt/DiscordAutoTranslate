@@ -40,7 +40,7 @@
     <string name="hint_switch_invalid">已保存设置无效，请先重置。</string>
     <string name="hint_switch_draft">开关显示当前草稿；Discord 中的变更需保存、同步并重启后生效。</string>
     <string name="label_protocol">服务协议</string>
-    <string name="hint_protocol">API URL 填写到 /v1，系统会自动追加协议端点。DeepLX 则填写 DeepLX 服务根地址，不带 /v1；DeepLX 只支持非流式响应，API 密钥可留空。</string>
+    <string name="hint_protocol">API URL 填写到 /v1，系统会自动追加协议端点。DeepLX 则填写 DeepLX 服务地址（如 https://api.deeplx.org/APIKEY 或完整 /translate 地址），不带 /v1；DeepLX 只支持非流式响应，API 密钥可留空。</string>
     <string name="label_streaming">流式请求</string>
     <string name="label_api_url">API URL</string>
     <string name="hint_api_url">https://api.openai.com/v1</string>
