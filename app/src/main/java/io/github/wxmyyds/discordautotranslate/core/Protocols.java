@@ -113,10 +113,16 @@ public final class Protocols {
 
     private static String deepLxBody(String text, @Nullable String targetLanguage)
             throws TranslationException {
-        JSONObject body = new JSONObject();
-        body.put("text", text);
-        body.put("target_lang", deeplTargetLang(targetLanguage));
-        return body.toString();
+        String targetLang = deeplTargetLang(targetLanguage);
+        try {
+            JSONObject body = new JSONObject();
+            body.put("text", text);
+            body.put("target_lang", targetLang);
+            return body.toString();
+        } catch (JSONException e) {
+            throw new TranslationException(TranslationException.Kind.CONFIG,
+                    "构造请求体失败：" + e.getMessage(), e);
+        }
     }
 
     /**
