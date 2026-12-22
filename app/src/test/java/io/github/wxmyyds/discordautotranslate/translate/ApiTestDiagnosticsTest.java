@@ -782,6 +782,7 @@ public class ApiTestDiagnosticsTest {
     }
 
 
+    private static void assertRequest(JSONObject request, Config.Snapshot cfg, String text)
             throws Exception {
         assertEquals(cfg.model, request.getString("model"));
         assertEquals(cfg.streaming, request.getBoolean("stream"));
