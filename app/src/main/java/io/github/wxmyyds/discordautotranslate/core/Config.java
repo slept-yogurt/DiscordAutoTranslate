@@ -72,6 +72,9 @@ public final class Config {
     /** Anthropic Messages 协议：{@code POST /v1/messages}，译文取 content 数组中 text 块的拼接。 */
     public static final String PROTOCOL_ANTHROPIC_MESSAGES = "anthropic-messages";
 
+    /** DeepLX 协议：{@code POST /translate}，译文取 data。 */
+    public static final String PROTOCOL_DEEPLX = "deeplx";
+
     /**
      * 默认协议必须是 OpenAI 兼容：它是历史默认请求模板的等价实现，
      * 已安装用户升级后即使不改配置，请求行为也与旧版一致。
@@ -142,7 +145,8 @@ public final class Config {
         public final String extraHeaders;
         public final String systemPrompt;
         /** 供应商协议，取值为 {@link #PROTOCOL_OPENAI_COMPATIBLE}、
-         * {@link #PROTOCOL_OPENAI_RESPONSES} 或 {@link #PROTOCOL_ANTHROPIC_MESSAGES}。 */
+         * {@link #PROTOCOL_OPENAI_RESPONSES}、{@link #PROTOCOL_ANTHROPIC_MESSAGES}
+         * 或 {@link #PROTOCOL_DEEPLX}。 */
         public final String protocol;
         /** 是否对支持的协议使用 SSE 流式请求。 */
         public final boolean streaming;
@@ -163,7 +167,8 @@ public final class Config {
             extraHeaders = str(p, KEY_EXTRA_HEADERS, DEF_EXTRA_HEADERS);
             systemPrompt = str(p, KEY_SYSTEM_PROMPT, DEF_SYSTEM_PROMPT);
             protocol = readProtocol(p);
-            streaming = readBoolean(p, KEY_STREAMING, DEF_STREAMING);
+            streaming = readBoolean(p, KEY_STREAMING, DEF_STREAMING)
+                    && Protocols.supportsStreaming(protocol);
             timeoutMs = positiveInt(p, KEY_TIMEOUT_MS, DEF_TIMEOUT_MS);
             maxConcurrency = positiveInt(p, KEY_MAX_CONCURRENCY, DEF_MAX_CONCURRENCY);
             configError = null;
@@ -195,7 +200,8 @@ public final class Config {
             String value = p.getString(KEY_PROTOCOL, null);
             if (PROTOCOL_OPENAI_COMPATIBLE.equals(value)
                     || PROTOCOL_OPENAI_RESPONSES.equals(value)
-                    || PROTOCOL_ANTHROPIC_MESSAGES.equals(value)) {
+                    || PROTOCOL_ANTHROPIC_MESSAGES.equals(value)
+                    || PROTOCOL_DEEPLX.equals(value)) {
                 return value;
             }
             throw new IllegalArgumentException("provider_protocol 无效");

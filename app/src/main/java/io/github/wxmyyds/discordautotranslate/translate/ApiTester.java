@@ -171,7 +171,8 @@ public final class ApiTester {
     private static String diagnosticProtocol(String protocol) {
         if (Config.PROTOCOL_OPENAI_COMPATIBLE.equals(protocol)
                 || Config.PROTOCOL_OPENAI_RESPONSES.equals(protocol)
-                || Config.PROTOCOL_ANTHROPIC_MESSAGES.equals(protocol)) return protocol;
+                || Config.PROTOCOL_ANTHROPIC_MESSAGES.equals(protocol)
+                || Config.PROTOCOL_DEEPLX.equals(protocol)) return protocol;
         return "INVALID";
     }
 

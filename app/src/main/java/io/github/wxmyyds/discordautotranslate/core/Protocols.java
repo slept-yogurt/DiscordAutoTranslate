@@ -33,6 +33,9 @@ import java.util.Map;
  *       {@code max_tokens}（必填）+ {@code stream} 由设置开关决定。译文取
  *       {@code content} 数组中 {@code type=="text"} 块的拼接（thinking 块跳过），
  *       流式按 {@code content_block_delta} 增量累积。</li>
+ *   <li>{@link Config#PROTOCOL_DEEPLX}：{@code POST /translate}，
+ *       请求体为 {@code text} + {@code target_lang}，响应为 {@code data}
+ *       中的译文字符串；DeepLX 只提供非流式 JSON 响应。</li>
  * </ul>
  *
  * <p>请求体用 org.json 构造，引号/换行/控制字符的转义由其保证，
@@ -71,6 +74,50 @@ public final class Protocols {
     private static final String SUFFIX_CHAT_COMPLETIONS = "/chat/completions";
     private static final String SUFFIX_RESPONSES = "/responses";
     private static final String SUFFIX_MESSAGES = "/messages";
+    private static final String SUFFIX_DEEPLX = "/translate";
+
+    private static final String[] DEEPLX_LANGUAGES = {
+            "简体中文", "繁體中文", "English", "日本語", "한국어", "Русский",
+            "Українська", "Español", "Français", "Deutsch", "Português", "Italiano",
+            "العربية", "فارسی", "हिन्दी", "বাংলা", "ไทย", "עברית", "Ελληνικά",
+            "Tiếng Việt", "Türkçe", "Bahasa Indonesia"
+    };
+    private static final String[] DEEPLX_CODES = {
+            "ZH-HANS", "ZH-HANT", "EN", "JA", "KO", "RU", "UK", "ES", "FR", "DE",
+            "PT", "IT", "AR", "FA", "HI", "BN", "TH", "HE", "EL", "VI", "TR", "ID"
+    };
+
+    /** DeepL 语言代码：两字母主码，可选区域子码，如 EN、ZH-HANS、PT-BR。 */
+    private static final java.util.regex.Pattern DEEPLX_LANG_CODE =
+            java.util.regex.Pattern.compile("[A-Z]{2}(-[A-Z0-9]+)?");
+
+    /** 将界面目标语言映射为 DeepL 语言代码；用户直接填写 DeepL 代码时保持大写原值。 */
+    static String deeplTargetLang(String targetLanguage) throws TranslationException {
+        String value = targetLanguage == null ? "" : targetLanguage.trim();
+        for (int i = 0; i < DEEPLX_LANGUAGES.length; i++) {
+            if (DEEPLX_LANGUAGES[i].equalsIgnoreCase(value)) {
+                return DEEPLX_CODES[i];
+            }
+        }
+        if (value.isEmpty()) {
+            throw new TranslationException(TranslationException.Kind.CONFIG,
+                    "DeepLX 目标语言未配置");
+        }
+        String upper = value.toUpperCase(java.util.Locale.ROOT);
+        if (DEEPLX_LANG_CODE.matcher(upper).matches()) {
+            return upper;
+        }
+        throw new TranslationException(TranslationException.Kind.CONFIG,
+                "DeepLX 目标语言无法映射为 DeepL 语言代码");
+    }
+
+    private static String deepLxBody(String text, @Nullable String targetLanguage)
+            throws TranslationException {
+        JSONObject body = new JSONObject();
+        body.put("text", text);
+        body.put("target_lang", deeplTargetLang(targetLanguage));
+        return body.toString();
+    }
 
     /**
      * Anthropic Messages 的 max_tokens 必填。8192 是 claude-3.5 及之后
@@ -96,8 +143,22 @@ public final class Protocols {
                                      @Nullable String systemPrompt, String model,
                                      boolean streaming)
             throws TranslationException {
+        return requestBody(protocol, text, systemPrompt, model, Config.DEF_TARGET_LANG,
+                streaming);
+    }
+
+    /**
+     * 构造请求体 JSON；{@code targetLanguage} 仅 DeepLX 协议使用，其余协议忽略。
+     */
+    public static String requestBody(String protocol, String text,
+                                     @Nullable String systemPrompt, String model,
+                                     String targetLanguage, boolean streaming)
+            throws TranslationException {
         if (text == null || text.trim().isEmpty()) {
             throw new TranslationException(TranslationException.Kind.EMPTY, "原文为空，无需翻译");
+        }
+        if (Config.PROTOCOL_DEEPLX.equals(protocol)) {
+            return deepLxBody(text, targetLanguage);
         }
         if (systemPrompt == null || systemPrompt.trim().isEmpty()
                 || model == null || model.trim().isEmpty()) {
@@ -178,13 +239,15 @@ public final class Protocols {
             suffix = SUFFIX_MESSAGES;
         } else if (Config.PROTOCOL_OPENAI_COMPATIBLE.equals(protocol)) {
             suffix = SUFFIX_CHAT_COMPLETIONS;
+        } else if (Config.PROTOCOL_DEEPLX.equals(protocol)) {
+            suffix = SUFFIX_DEEPLX;
         } else {
             throw new IllegalArgumentException("Unsupported provider protocol");
         }
         return url + suffix;
     }
 
-    /** 是否该协议支持本模块当前实现的流式响应格式。 */
+    /** 是否该协议支持本模块当前实现的流式响应格式；DeepLX 只返回完整 JSON。 */
     public static boolean supportsStreaming(String protocol) {
         return Config.PROTOCOL_OPENAI_COMPATIBLE.equals(protocol)
                 || Config.PROTOCOL_OPENAI_RESPONSES.equals(protocol)
@@ -196,9 +259,14 @@ public final class Protocols {
             throws TranslationException {
         if (!Config.PROTOCOL_OPENAI_COMPATIBLE.equals(protocol)
                 && !Config.PROTOCOL_OPENAI_RESPONSES.equals(protocol)
-                && !Config.PROTOCOL_ANTHROPIC_MESSAGES.equals(protocol)) {
+                && !Config.PROTOCOL_ANTHROPIC_MESSAGES.equals(protocol)
+                && !Config.PROTOCOL_DEEPLX.equals(protocol)) {
             throw new TranslationException(TranslationException.Kind.CONFIG,
                     "不支持的供应商协议");
+        }
+        if (Config.PROTOCOL_DEEPLX.equals(protocol) && streaming) {
+            throw new TranslationException(TranslationException.Kind.CONFIG,
+                    "DeepLX 不支持流式响应");
         }
         return streaming ? new StreamingDecoder(protocol) : new JsonDecoder(protocol);
     }
@@ -232,6 +300,8 @@ public final class Protocols {
                 text = extractAnthropicText(json);
             } else if (Config.PROTOCOL_OPENAI_RESPONSES.equals(protocol)) {
                 text = extractResponsesText(json);
+            } else if (Config.PROTOCOL_DEEPLX.equals(protocol)) {
+                text = extractDeepLxText(json);
             } else {
                 text = extractChatText(json);
             }
@@ -476,6 +546,26 @@ public final class Protocols {
             throw parseError("服务返回 JSON 错误响应");
         }
         return json;
+    }
+
+    /**
+     * DeepLX 非流式响应：顶层 {@code code} 必须为 200，{@code data} 必须是字符串译文本。
+     * 明确拒绝错误码与缺失 data 的响应，避免把错误包装当成成功译文。
+     */
+    private static String extractDeepLxText(String responseBody) throws TranslationException {
+        Object root = JsonPath.parse(responseBody);
+        if (!(root instanceof JSONObject)) {
+            throw parseError("DeepLX 响应不是 JSON 对象");
+        }
+        JSONObject json = (JSONObject) root;
+        if (json.has("error") || "error".equals(optionalString(json.opt("type"), "type"))) {
+            throw parseError("服务返回 JSON 错误响应");
+        }
+        Object code = json.opt("code");
+        if (!(code instanceof Integer) || ((Integer) code) != 200) {
+            throw parseError("DeepLX 响应 code 不是 200");
+        }
+        return JsonPath.requireString(json.opt("data"), "data");
     }
 
     private static String extractChatText(String responseBody) throws TranslationException {

@@ -194,6 +194,8 @@ public class ConfigTest {
                 .put(Config.KEY_PROTOCOL, Config.PROTOCOL_OPENAI_COMPATIBLE)).protocol);
         assertEquals(Config.PROTOCOL_ANTHROPIC_MESSAGES, Config.read(new MemoryPrefs()
                 .put(Config.KEY_PROTOCOL, Config.PROTOCOL_ANTHROPIC_MESSAGES)).protocol);
+        assertEquals(Config.PROTOCOL_DEEPLX, Config.read(new MemoryPrefs()
+                .put(Config.KEY_PROTOCOL, Config.PROTOCOL_DEEPLX)).protocol);
         assertTrue(Config.read(new MemoryPrefs().put(Config.KEY_PROTOCOL, "gemini"))
                 .configError != null);
         assertTrue(Config.read(new MemoryPrefs().put(Config.KEY_PROTOCOL, " "))
@@ -220,6 +222,17 @@ public class ConfigTest {
         assertTrue(defaults.streaming);
         assertFalse(nonStreaming.streaming);
         assertNotEquals(defaults.version(), nonStreaming.version());
+    }
+
+    @Test
+    public void deepLxSnapshotForcesNonStreamingConfiguration() {
+        Config.Snapshot deepLx = Config.read(new MemoryPrefs()
+                .put(Config.KEY_PROTOCOL, Config.PROTOCOL_DEEPLX)
+                .put(Config.KEY_STREAMING, true));
+
+        assertEquals(Config.PROTOCOL_DEEPLX, deepLx.protocol);
+        assertFalse(deepLx.streaming);
+        assertTrue(deepLx.configError == null);
     }
 
     /** 用户填了有效值时必须用用户的值，不能被默认值覆盖。 */

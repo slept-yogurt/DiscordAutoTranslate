@@ -15,12 +15,15 @@
 | `openai-compatible`（默认） | `/chat/completions` | JSON `choices.0.message.content` 或 SSE delta |
 | `openai-responses` | `/responses` | JSON message/output_text 或 SSE response.output_text.delta |
 | `anthropic-messages` | `/messages` | JSON text 块或 SSE；请求 `max_tokens=8192` |
+| `deeplx` | `/translate` | JSON `data` 字符串；只支持非流式，请求含 `text` 与 `target_lang` |
 
 请求按所选协议构造，使用系统 `org.json` 和 `HttpURLConnection`。配置校验解析一次额外请求头，实际请求复用并追加协议认证头。默认提示词按目标语言生成；自定义提示词不随目标语言改写。协议层去除提示词首尾空白后，统一附加行段及保留标记规则。
 
 每次请求只创建一个协议 decoder，不切换解析模式。`SseReader` 以空行提交完整事件，支持多行 data、event、注释和 CR/LF/CRLF。Compatible 必须收到 `[DONE]`，Responses 必须收到 `response.completed`，Anthropic 必须收到 `message_stop`；结束后不等待 EOF。缺结束事件、已识别的错误帧、异常停止原因、所读取文本字段类型错误会失败，不返回该请求已收集的部分译文。这些检查不构成完整响应 schema 校验。包装标签回显属于 `Segments` 译文防损坏校验：实际翻译及翻译测试拒绝，连接测试不执行该内容校验。
 
 非流式 Chat 必须显式返回 `finish_reason:"stop"`，并拒绝非 null 的 `message.refusal`、`tool_calls` 和 `function_call`；Anthropic 必须返回字符串 `stop_reason:"end_turn"` 或 `"stop_sequence"`，只拼接 text 内容块，跳过非对象及非 text 项。
+
+DeepLX 只使用非流式 JSON，端点 `/translate`；请求体含 `text` 与 `target_lang`，目标语言从界面语言映射为 DeepL 代码（如 `ZH-HANS`、`EN`）。响应必须是 JSON 对象，`code` 为整数 200 且 `data` 为字符串，错误包装与非 200 code 均拒绝；不读取提示词、模型与流式开关。流式开关在设置页禁用，配置快照对 DeepLX 固定为非流式。
 
 Chat 与 Anthropic SSE 必须收到各自结束事件，但不强制出现停止原因；原因缺失、null 或空字符串时不检查取值，非空时与 JSON 共用正常停止原因校验。Chat SSE 只提取 `delta.content`，当前不检查 `delta.refusal`、`tool_calls` 或 `function_call`，不能把结束事件当作这些字段均已校验的证明。
 
@@ -47,8 +50,8 @@ HTTP 累计响应最多 1 MiB 字节，decoder/SSE 累计最多 1 MiB UTF-16 单
 | `api_key` / `extra_headers` | 空 | 密钥及每行 `Name: Value` 的额外头 |
 | `api_model` | `gpt-4o-mini` | 模型 |
 | `target_lang` | `简体中文` | 目标语言；旧列表外值继续保留 |
-| `provider_protocol` | `openai-compatible` | 上表三种协议之一 |
-| `streaming_enabled` | true | 三种协议共用的流式请求开关 |
+| `provider_protocol` | `openai-compatible` | 上表四种协议之一 |
+| `streaming_enabled` | true | 三种 SSE 协议共用的流式请求开关；DeepLX 固定为非流式 |
 | `system_prompt` | `Config.DEF_SYSTEM_PROMPT` | 规则式翻译提示词 |
 | `timeout_ms` | 30000 | 正整数；HTTP 实际至少 1000 ms |
 | `max_concurrency` | 4 | 正整数；调度器实际限制为 1–8 |

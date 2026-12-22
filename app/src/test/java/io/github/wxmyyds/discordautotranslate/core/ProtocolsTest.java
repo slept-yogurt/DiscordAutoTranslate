@@ -101,8 +101,7 @@ public class ProtocolsTest {
 
     /** Messages 请求体：system 顶层字段 + 仅 user 消息 + 必填 max_tokens + 流式。 */
     @Test
-    public void messagesBodyUsesTopLevelSystemAndMaxTokens() throws Exception {
-        String body = requestBody(Config.PROTOCOL_ANTHROPIC_MESSAGES,
+    public void messagesBodyUsesTopLevelSystemAndMaxTokens() throws Exception {        String body = requestBody(Config.PROTOCOL_ANTHROPIC_MESSAGES,
                 "hii everyone", Config.DEF_SYSTEM_PROMPT, Config.DEF_MODEL);
         JSONObject json = new JSONObject(body);
         assertEquals(Config.DEF_MODEL, json.getString("model"));
@@ -117,6 +116,53 @@ public class ProtocolsTest {
         assertEquals(0, json.getDouble("temperature"), 0.0);
         assertTrue("Messages 同样请求流式", json.getBoolean("stream"));
         assertFalse("没有 OpenAI 系的 instructions 字段", json.has("instructions"));
+    }
+
+    @Test
+    public void deepLxBodyMapsTargetLanguageAndUsesNonStreamingJSON() throws Exception {
+        JSONObject body = new JSONObject(Protocols.requestBody(
+                Config.PROTOCOL_DEEPLX, "hello", "prompt", "model", "简体中文", true));
+        assertEquals("hello", body.getString("text"));
+        assertEquals("ZH-HANS", body.getString("target_lang"));
+        assertFalse(body.has("model"));
+        assertFalse(body.has("stream"));
+        assertFalse(body.has("messages"));
+        JSONObject explicit = new JSONObject(Protocols.requestBody(
+                Config.PROTOCOL_DEEPLX, "hello", null, "", "pt-br", false));
+        assertEquals("PT-BR", explicit.getString("target_lang"));
+        try {
+            Protocols.requestBody(Config.PROTOCOL_DEEPLX, "hello", null, "", " ", false);
+            fail("空白目标语言必须拒绝");
+        } catch (TranslationException e) {
+            assertEquals(TranslationException.Kind.CONFIG, e.kind());
+        }
+    }
+
+    @Test
+    public void deepLxEndpointUsesTranslateAndDecodesDataString() throws Exception {
+        assertEquals("https://example.invalid/translate",
+                Protocols.endpoint(Config.PROTOCOL_DEEPLX, "https://example.invalid/"));
+        assertFalse(Protocols.supportsStreaming(Config.PROTOCOL_DEEPLX));
+        assertEquals("你好，世界", decodeFixture(Config.PROTOCOL_DEEPLX,
+                "{\"code\":200,\"data\":\"你好，世界\",\"id\":\"1\"}", false));
+        try {
+            Protocols.createDecoder(Config.PROTOCOL_DEEPLX, true);
+            fail("DeepLX 不支持流式解码");
+        } catch (TranslationException e) {
+            assertEquals(TranslationException.Kind.CONFIG, e.kind());
+        }
+        for (String bad : new String[]{
+                "{\"code\":429,\"data\":\"x\"}",
+                "{\"code\":200,\"data\":null}",
+                "{\"error\":{\"message\":\"bad\"},\"data\":\"x\"}",
+                "{\"code\":200,\"data\":42}"}) {
+            try {
+                decodeFixture(Config.PROTOCOL_DEEPLX, bad, false);
+                fail("非法 DeepLX 响应必须失败: " + bad);
+            } catch (TranslationException e) {
+                assertEquals(TranslationException.Kind.PARSE, e.kind());
+            }
+        }
     }
 
     @Test

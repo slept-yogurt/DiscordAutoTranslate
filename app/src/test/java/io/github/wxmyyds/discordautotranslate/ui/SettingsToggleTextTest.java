@@ -58,6 +58,12 @@ public class SettingsToggleTextTest {
                         copy.description);
             }
         }
+        for (boolean checked : new boolean[]{false, true}) {
+            SettingsToggleText copy = SettingsToggleText.select(SettingsToggleText.Setting.STREAMING,
+                    checked, true, false, Config.PROTOCOL_DEEPLX);
+            assertEquals(R.string.switch_unavailable, copy.state);
+            assertEquals(R.string.hint_streaming_protocol, copy.description);
+        }
         for (String protocol : new String[]{null, "", "unknown"}) {
             for (boolean checked : new boolean[]{false, true}) {
                 SettingsToggleText copy = SettingsToggleText.select(SettingsToggleText.Setting.STREAMING,

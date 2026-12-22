@@ -129,6 +129,34 @@ public class JsonApiEngineTest {
     }
 
     @Test
+    public void deepLxUsesRootTranslateEndpointAndDataResponse() throws Exception {
+        FakeConnection connection = new FakeConnection(
+                "{\"code\":200,\"data\":\" 你好 \",\"id\":\"dlx-1\"}");
+        AtomicInteger opens = new AtomicInteger();
+        JsonApiEngine engine = new JsonApiEngine(
+                Config.read(new MemoryPrefs()
+                        .put(Config.KEY_API_URL, "https://fake.invalid")
+                        .put(Config.KEY_API_KEY, "key")
+                        .put(Config.KEY_PROTOCOL, Config.PROTOCOL_DEEPLX)
+                        .put(Config.KEY_STREAMING, true)),
+                http(url -> {
+                    opens.incrementAndGet();
+                    assertEquals("https://fake.invalid/translate", url.toString());
+                    return connection;
+                }));
+        assertEquals("你好", engine.translate("hello"));
+        assertEquals(1, opens.get());
+        assertTrue(active(engine).isEmpty());
+        assertTrue(connection.disconnected);
+        JSONObject request = new JSONObject(connection.output.toString("UTF-8"));
+        assertEquals("hello", request.getString("text"));
+        assertEquals("ZH-HANS", request.getString("target_lang"));
+        assertFalse(request.has("stream"));
+        assertEquals("application/json", connection.getRequestProperty("Accept"));
+        assertEquals("Bearer key", connection.getRequestProperty("Authorization"));
+    }
+
+    @Test
     public void executeConnectionModeAndTranslateShareRequestsButNotTranslationValidation()
             throws Exception {
         for (String protocol : new String[]{Config.PROTOCOL_OPENAI_COMPATIBLE,

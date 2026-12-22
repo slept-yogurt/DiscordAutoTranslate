@@ -116,7 +116,7 @@ public final class JsonApiEngine implements Scheduler.Engine {
         String systemPrompt = Config.DEF_SYSTEM_PROMPT.equals(cfg.systemPrompt)
                 ? Config.defaultSystemPromptFor(cfg.targetLang) : cfg.systemPrompt;
         String body = Protocols.requestBody(cfg.protocol, text, systemPrompt, cfg.model,
-                sse);
+                cfg.targetLang, sse);
         buildHeaders(headers);
 
         // Decoder selection is fixed for this request; no reparsing or mode detection.

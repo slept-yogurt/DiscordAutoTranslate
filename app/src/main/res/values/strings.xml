@@ -40,7 +40,7 @@
     <string name="hint_switch_invalid">Saved settings are invalid. Reset them first.</string>
     <string name="hint_switch_draft">Switches show the current draft. Save, sync, and restart Discord to apply changes there.</string>
     <string name="label_protocol">Provider protocol</string>
-    <string name="hint_protocol">Enter the API base URL ending in /v1. The protocol endpoint is added automatically.</string>
+    <string name="hint_protocol">Enter the API base URL ending in /v1. The protocol endpoint is added automatically. For DeepLX, enter the DeepLX server root without /v1; DeepLX supports only non-streaming responses and API key is optional.</string>
     <string name="label_streaming">Streaming requests</string>
     <string name="label_api_url">API URL</string>
     <string name="hint_api_url">https://api.openai.com/v1</string>

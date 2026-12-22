@@ -75,7 +75,7 @@ public class SettingsActivity extends Activity implements XposedServiceConnectio
 
     /** 下拉框显示顺序：0=OpenAI-Responses，1=OpenAI-Compatible，2=Anthropic-Messages。 */
     private static final String[] PROTOCOL_ENTRIES =
-            {"OpenAI-Responses", "OpenAI-Compatible", "Anthropic-Messages"};
+            {"OpenAI-Responses", "OpenAI-Compatible", "Anthropic-Messages", "DeepLX"};
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService testExecutor = Executors.newSingleThreadExecutor();
@@ -650,6 +650,9 @@ public class SettingsActivity extends Activity implements XposedServiceConnectio
         if (position == 2) {
             return Config.PROTOCOL_ANTHROPIC_MESSAGES;
         }
+        if (position == 3) {
+            return Config.PROTOCOL_DEEPLX;
+        }
         return null;
     }
 
@@ -663,6 +666,9 @@ public class SettingsActivity extends Activity implements XposedServiceConnectio
         }
         if (Config.PROTOCOL_ANTHROPIC_MESSAGES.equals(protocol)) {
             return 2;
+        }
+        if (Config.PROTOCOL_DEEPLX.equals(protocol)) {
+            return 3;
         }
         return AdapterView.INVALID_POSITION;
     }
@@ -719,7 +725,7 @@ public class SettingsActivity extends Activity implements XposedServiceConnectio
     private void updateStreamingAvailability() {
         if (streamingInput != null && protocolSpinner != null) {
             int position = protocolSpinner.getSelectedItemPosition();
-            boolean hasSelection = position >= 0 && position < 3;
+            boolean hasSelection = position >= 0 && position < PROTOCOL_ENTRIES.length;
             streamingInput.setEnabled(configurationLoaded && !persistedConfigInvalid && hasSelection
                     && Protocols.supportsStreaming(protocolAt(position)));
             updateToggleText(streamingInput, streamingHint, SettingsToggleText.Setting.STREAMING);

@@ -10,7 +10,7 @@ Discord Android 的 LSPosed 自动翻译模块，基于 LibXposed API 102。消�
 - 保留宿主 Markdown 结构、链接、表情、提及和代码节点。无法严格对应原结构的译文会被拒绝，继续显示原文。
 - 回复预览跟随被引用消息的已有译文和显示选择；引用本身不发起翻译请求。
 - 投票标题控制整卡原文/译文切换，保留选项、图片及投票行为。图片选项仅翻译无障碍描述。
-- 独立设置页支持目标语言、API、三种供应商协议、流式请求、配置检查和翻译测试。
+- 独立设置页支持目标语言、API、四种供应商协议、流式请求、配置检查和翻译测试。
 - 翻译范围支持服务器/频道规则：频道优先于服务器，未命中时使用默认策略；通过手动输入 ID 添加，备注不参与匹配。
 
 | Discord Stable | versionCode | 已接入能力 | Discord 安装包 |
@@ -29,7 +29,7 @@ Discord Android 的 LSPosed 自动翻译模块，基于 LibXposed API 102。消�
 3. 保存并确认同步成功，强制停止并重启 Discord。模块尚未启用时也可先保存，服务连接后同步。
 4. 使用“配置检查”检查格式。“测试连接”验证请求、协议和非空结果，不检查译文防损坏；“测试翻译”和实际翻译仍保留完整译文校验。失败时显示具体原因；非 2xx HTTP 错误展示上游原文。
 
-API 基础地址示例：`https://api.openai.com/v1`，协议端点由模块追加。支持 OpenAI Compatible、OpenAI Responses、Anthropic Messages，均可选择流式或非流式请求。
+API 基础地址示例：`https://api.openai.com/v1`，协议端点由模块追加。支持 OpenAI Compatible、OpenAI Responses、Anthropic Messages 与 DeepLX；前三种可选择流式或非流式请求，DeepLX 使用非流式请求（API 地址填写 DeepLX 服务根地址，不带 `/v1`，API 密钥可留空）。
 
 “自动翻译”开关默认开启，“项目日志”开关默认关闭，“流式请求”开关默认开启。名称和说明随当前草稿状态更新，切换开关不会自动保存。项目日志开关统一控制本项目的启动及错误诊断：设置页 logcat 日志成功保存后生效；Discord 的 logcat 和 LSPosed 日志需**保存、同步成功并重启 Discord**后生效。关闭日志不会删除已有日志，也不控制 Discord 或框架自身输出。
 
