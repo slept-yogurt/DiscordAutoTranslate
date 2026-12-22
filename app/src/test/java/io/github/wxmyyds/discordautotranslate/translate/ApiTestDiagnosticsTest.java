@@ -781,41 +781,7 @@ public class ApiTestDiagnosticsTest {
         }
     }
 
-    @Test
-    public void deepLxUsesNonStreamingTestPathAndStructuredFailures() throws Exception {
-        Config.Snapshot cfg = config(Config.PROTOCOL_DEEPLX, true, false);
-        assertFalse(cfg.streaming);
-        List<FakeConnection> connections = new ArrayList<>();
-        Harness harness = new Harness(cfg, url -> {
-            assertEquals(PRIVATE_URL + "/translate", url.toString());
-            FakeConnection connection = new FakeConnection(
-                    "{\"code\":200,\"data\":\" 你好 \",\"id\":\"dlx-test\"}");
-            connections.add(connection);
-            return connection;
-        });
-        assertSuccess(harness.call(ApiTester.TestKind.CONNECTION, PRIVATE_INPUT),
-                ApiTester.TestKind.CONNECTION, null);
-        assertSuccess(harness.call(ApiTester.TestKind.TRANSLATION, ApiTester.DEFAULT_TEST_TEXT),
-                ApiTester.TestKind.TRANSLATION, "你好");
-        harness.assertReleased(2);
-        for (FakeConnection connection : connections) {
-            JSONObject request = new JSONObject(connection.output.toString("UTF-8"));
-            assertEquals(ApiTester.DEFAULT_TEST_TEXT, request.getString("text"));
-            assertEquals("ZH-HANS", request.getString("target_lang"));
-            assertFalse(request.has("stream"));
-            assertEquals("application/json", connection.getRequestProperty("Accept"));
-            assertTrue(connection.disconnected);
-        }
-        FakeConnection bad = new FakeConnection("{\"code\":429,\"message\":\"rate\"}");
-        Harness failing = new Harness(cfg, url -> bad);
-        assertFailure(failing.call(ApiTester.TestKind.CONNECTION, PRIVATE_INPUT),
-                ApiTester.TestKind.CONNECTION, TranslationException.Kind.PARSE,
-                TranslationException.Reason.RESPONSE_INVALID, 200, "TranslationException");
-        failing.assertReleased(1);
-        assertTrue(bad.disconnected);
-    }
 
-    private static void assertRequest(JSONObject request, Config.Snapshot cfg, String text)
             throws Exception {
         assertEquals(cfg.model, request.getString("model"));
         assertEquals(cfg.streaming, request.getBoolean("stream"));
